@@ -1,0 +1,34 @@
+
+from flask import Flask, redirect, url_for, session
+from access import login_required
+
+app = Flask(__name__)
+
+app.config["SECRET_KEY"] = "replace-this-with-a-secret-from-environment"
+
+@app.route("/")
+def index():
+    if "user_id" in session:
+        return redirect(url_for("home"))
+
+    return redirect(url_for("login"))
+
+@app.route("/home")
+@login_required
+def home():
+
+    role = session.get("role")
+
+    if role == "user":
+        return redirect("/my-complaints")
+
+    elif role == "staff":
+        return redirect("/staff/complaints")
+
+    elif role == "admin":
+        return redirect("/admin/complaints")
+
+    return "Not allowed", 403
+
+if __name__ == "__main__":
+    app.run(debug=True)
