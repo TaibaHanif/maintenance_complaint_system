@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Update Status - Complaint #{{ complaint["id"] }}</h2>
+
+<p><b>Category:</b> {{ complaint["category"] }}</p>
+<p><b>Location:</b> {{ complaint["location"] }}</p>
+<p><b>Description:</b> {{ complaint["description"] }}</p>
+<p><b>Current Status:</b> {{ complaint["status"] }}</p>
+
+<form method="POST">
+    <label>Select New Status:</label>
+    <select name="status" class="form-select mt-2" required>
+        <option value="Assigned">Assigned</option>
+        <option value="In Progress">In Progress</option>
+        <option value="Completed">Completed</option>
+    </select>
+
+    <button type="submit" class="btn btn-success mt-3">Mark Resolved</button>
+    <a href="/staff/complaints" class="btn btn-secondary mt-3">Back</a>
+</form>
+{% endblock %}
