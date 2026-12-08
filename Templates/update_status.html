@@ -23,7 +23,6 @@ def update_status(id):
             flash("You cannot skip directly from Assigned to Resolved! First mark it In Progress.", "danger")
             return redirect(url_for("staff.update_status", id=id))
 
-        # Naya status save karo
         db.execute(
             "UPDATE complaints SET status = ? WHERE id = ?", (new_status, id)
         )
