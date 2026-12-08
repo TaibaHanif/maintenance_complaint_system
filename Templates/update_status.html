@@ -1,21 +1,37 @@
-{% extends "base.html" %}
-{% block content %}
-<h2>Update Status - Complaint #{{ complaint["id"] }}</h2>
+@staff_bp.route("/staff/update/<int:id>", methods=["GET", "POST"])
+@login_required
+@role_required("staff")
+def update_status(id):
+    db = get_db()
+    staff_id = session.get("user_id")
 
-<p><b>Category:</b> {{ complaint["category"] }}</p>
-<p><b>Location:</b> {{ complaint["location"] }}</p>
-<p><b>Description:</b> {{ complaint["description"] }}</p>
-<p><b>Current Status:</b> {{ complaint["status"] }}</p>
+    complaint = db.execute(
+        "SELECT * FROM complaints WHERE id = ?", (id,)
+    ).fetchone()
 
-<form method="POST">
-    <label>Select New Status:</label>
-    <select name="status" class="form-select mt-2" required>
-        <option value="Assigned">Assigned</option>
-        <option value="In Progress">In Progress</option>
-        <option value="Completed">Completed</option>
-    </select>
+    # CHECK 1: Ye complaint meri hai ya nahi?
+    if not complaint or complaint["assigned_to"] != staff_id:
+        flash("You are not allowed to update this complaint!", "danger")
+        return redirect(url_for("staff.staff_complaints"))
 
-    <button type="submit" class="btn btn-success mt-3">Mark Resolved</button>
-    <a href="/staff/complaints" class="btn btn-secondary mt-3">Back</a>
-</form>
-{% endblock %}
+    if request.method == "POST":
+        new_status = request.form.get("status")
+        old_status = complaint["status"]
+
+        # CHECK 2: Assigned se seedha Completed/Resolved mana hai
+        if old_status == "Assigned" and new_status in ["Completed", "Resolved"]:
+            flash("You cannot skip directly from Assigned to Resolved! First mark it In Progress.", "danger")
+            return redirect(url_for("staff.update_status", id=id))
+
+        # Naya status save karo
+        db.execute(
+            "UPDATE complaints SET status = ? WHERE id = ?", (new_status, id)
+        )
+        db.commit()
+
+        add_history(id, old_status, new_status, staff_id)
+
+        flash("Status updated successfully!", "success")
+        return redirect(url_for("staff.staff_complaints"))
+
+    return render_template("update_status.html", complaint=complaint)
