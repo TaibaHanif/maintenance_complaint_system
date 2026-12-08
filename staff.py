@@ -24,30 +24,34 @@ def staff_complaints():
 @role_required("staff")
 def update_status(id):
     db = get_db()
+    staff_id = session.get("user_id")
+
+    complaint = db.execute(
+        "SELECT * FROM complaints WHERE id = ?", (id,)
+    ).fetchone()
+
+    # CHECK 1: Ye complaint meri hai ya nahi?
+    if not complaint or complaint["assigned_to"] != staff_id:
+        flash("You are not allowed to update this complaint!", "danger")
+        return redirect(url_for("staff.staff_complaints"))
 
     if request.method == "POST":
         new_status = request.form.get("status")
-        
-        # Purana status nikalo
-        old = db.execute(
-            "SELECT status FROM complaints WHERE id = ?", (id,)
-        ).fetchone()
-        old_status = old["status"]
+        old_status = complaint["status"]
 
-        # Naya status save karo
+        # CHECK 2: Assigned se seedha Completed/Resolved mana hai
+        if old_status == "Assigned" and new_status in ["Completed", "Resolved"]:
+            flash("You cannot skip directly from Assigned to Resolved! First mark it In Progress.", "danger")
+            return redirect(url_for("staff.update_status", id=id))
+
         db.execute(
             "UPDATE complaints SET status = ? WHERE id = ?", (new_status, id)
         )
         db.commit()
 
-        # History me likh do - kisne kab badla
-        add_history(id, old_status, new_status, session.get("user_id"))
+        add_history(id, old_status, new_status, staff_id)
 
         flash("Status updated successfully!", "success")
         return redirect(url_for("staff.staff_complaints"))
 
-    complaint = db.execute(
-        "SELECT * FROM complaints WHERE id = ?", (id,)
-    ).fetchone()
-    
     return render_template("update_status.html", complaint=complaint)
