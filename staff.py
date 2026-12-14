@@ -1,57 +1,61 @@
-from flask import Blueprint, render_template, session, redirect, url_for, request, flash
-from access import login_required, role_required
-from database import get_db, add_history
+from db import get_db, add_history
 
-staff_bp = Blueprint("staff", __name__)
+# Allowed status changes ONLY
+# Assigned -> In Progress
+# In Progress -> Resolved
+ALLOWED_TRANSITIONS = {
+    "Assigned": "In Progress",
+    "In Progress": "Resolved"
+}
 
-# 1. Staff ko uski complaints dikhana
-@staff_bp.route("/staff/complaints")
-@login_required
-@role_required("staff")
-def staff_complaints():
-    staff_id = session.get("user_id")
-    
+def get_staff_complaints(staff_id):
+    """Staff can ONLY see their own complaints, not other staff's."""
     db = get_db()
-    complaints = db.execute(
-        "SELECT * FROM complaints WHERE assigned_to = ?", (staff_id,)
-    ).fetchall()
-    
-    return render_template("staff_complaints.html", complaints=complaints)
+    result = db.table("complaints") \
+        .select("*") \
+        .eq("assigned_to", staff_id) \
+        .execute()
+    return result.data
 
-# 2. Kisi ek complaint ka status update karna
-@staff_bp.route("/staff/update/<int:id>", methods=["GET", "POST"])
-@login_required
-@role_required("staff")
-def update_status(id):
+def get_one_complaint(complaint_id, staff_id):
+    """Get one complaint, but only if it belongs to this staff."""
     db = get_db()
-    staff_id = session.get("user_id")
+    result = db.table("complaints") \
+        .select("*") \
+        .eq("id", complaint_id) \
+        .eq("assigned_to", staff_id) \
+        .execute()
+    if result.data:
+        return result.data[0]
+    return None
 
-    complaint = db.execute(
-        "SELECT * FROM complaints WHERE id = ?", (id,)
-    ).fetchone()
+def update_status(complaint_id, new_status, staff_id):
+    """Update status with all rules."""
+    db = get_db()
 
-    # CHECK 1: Ye complaint meri hai ya nahi?
-    if not complaint or complaint["assigned_to"] != staff_id:
-        flash("You are not allowed to update this complaint!", "danger")
-        return redirect(url_for("staff.staff_complaints"))
+    # 1. Check complaint exists AND belongs to this staff
+    complaint = get_one_complaint(complaint_id, staff_id)
+    if not complaint:
+        return {"success": False, "error": "Complaint not found or not assigned to you"}
 
-    if request.method == "POST":
-        new_status = request.form.get("status")
-        old_status = complaint["status"]
+    old_status = complaint["status"]
 
-        # CHECK 2: Assigned se seedha Completed/Resolved mana hai
-        if old_status == "Assigned" and new_status in ["Completed", "Resolved"]:
-            flash("You cannot skip directly from Assigned to Resolved! First mark it In Progress.", "danger")
-            return redirect(url_for("staff.update_status", id=id))
+    # 2. Check if this change is allowed
+    # Reject all other status changes
+    allowed_next = ALLOWED_TRANSITIONS.get(old_status)
+    if allowed_next != new_status:
+        return {
+            "success": False,
+            "error": f"Not allowed: {old_status} -> {new_status}. Only {old_status} -> {allowed_next} is allowed"
+        }
 
-        db.execute(
-            "UPDATE complaints SET status = ? WHERE id = ?", (new_status, id)
-        )
-        db.commit()
+    # 3. Update status in Supabase (No db.commit() needed)
+    db.table("complaints") \
+        .update({"status": new_status}) \
+        .eq("id", complaint_id) \
+        .execute()
 
-        add_history(id, old_status, new_status, staff_id)
+    # 4. Record every successful change in status_history
+    add_history(complaint_id, old_status, new_status, staff_id)
 
-        flash("Status updated successfully!", "success")
-        return redirect(url_for("staff.staff_complaints"))
-
-    return render_template("update_status.html", complaint=complaint)
+    return {"success": True, "old_status": old_status, "new_status": new_status}
