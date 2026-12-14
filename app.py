@@ -1,10 +1,10 @@
 
 from flask import Flask, redirect, url_for, session
 from access import login_required
-from staff import staff_bp
+#from staff import staff_bp
 from views import views_bp
 app = Flask(__name__)
-app.register_blueprint(staff_bp)
+#app.register_blueprint(staff_bp)
 app.register_blueprint(views_bp)
 
 app.config["SECRET_KEY"] = "replace-this-with-a-secret-from-environment"
