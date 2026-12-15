@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div style="max-width: 450px; margin: 30px auto; padding: 20px; border: 2px solid #9b59b6; border-radius: 10px;">
+    <h2 style="color: #8e44ad; text-align: center;">
+        <span style="color: #e84393;">&#128736;</span> Submit Complaint
+    </h2>
+
+    {% for category, message in get_flashed_messages(with_categories=true) %}
+      <p style="color: #d63031;">{{ message }}</p>
+    {% endfor %}
+
+    {% if complaint_id %}
+      <p style="background-color: #f5eef8; border-left: 4px solid #e84393; padding: 10px; color: #6c3483;">
+        &#10004; Saved! Complaint ID: <b>#{{ complaint_id }}</b> — <a href="/my-complaints" style="color: #e84393; font-weight: bold;">My Complaints</a>
+      </p>
+    {% endif %}
+
+    <form action="/submit" method="POST">
+        <p>
+            <span style="color: #e84393;">&#128193;</span> <b style="color: #6c3483;">Category:</b><br>
+            <select name="category" required style="width: 100%; padding: 7px; border: 1px solid #d2b4de; border-radius: 5px;">
+                <option value="">Select</option>
+                {% for cat in categories %}
+                  <option value="{{ cat }}">{{ cat }}</option>
+                {% endfor %}
+            </select>
+        </p>
+
+        <p>
+            <span style="color: #9b59b6;">&#127970;</span> <b style="color: #6c3483;">Building / Block / Ground:</b><br>
+            <input type="text" name="building" placeholder="e.g. CS Block or Main Ground" required style="width: 100%; padding: 7px; border: 1px solid #d2b4de; border-radius: 5px;">
+        </p>
+
+        <p>
+            <span style="color: #e84393;">&#128205;</span> <b style="color: #6c3483;">Room / Exact Spot (optional if outdoors):</b><br>
+            <input type="text" name="room" placeholder="e.g. Room 12 or Near Gate 2" style="width: 100%; padding: 7px; border: 1px solid #d2b4de; border-radius: 5px;">
+        </p>
+
+        <p>
+            <span style="color: #9b59b6;">&#9889;</span> <b style="color: #6c3483;">Priority:</b><br>
+            <select name="priority" required style="width: 100%; padding: 7px; border: 1px solid #d2b4de; border-radius: 5px;">
+                <option value="">Select</option>
+                {% for prio in priorities %}
+                  <option value="{{ prio }}">{{ prio }}</option>
+                {% endfor %}
+            </select>
+        </p>
+
+        <p>
+            <span style="color: #e84393;">&#128221;</span> <b style="color: #6c3483;">Description:</b><br>
+            <textarea name="description" rows="4" required style="width: 100%; padding: 7px; border: 1px solid #d2b4de; border-radius: 5px;"></textarea>
+        </p>
+
+        <button type="submit" style="width: 100%; padding: 10px; background: linear-gradient(to right, #e84393, #8e44ad); color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer;">
+            &#10148; Submit
+        </button>
+    </form>
+</div>
+
+{% endblock %}
