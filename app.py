@@ -3,10 +3,12 @@ from dotenv import load_dotenv
 load_dotenv()
 from flask import Flask, redirect, url_for, session
 from access import login_required
+
 from feedback import feedback_bp
+from views import views_bp
 app = Flask(__name__)
 app.register_blueprint(feedback_bp)
-
+app.register_blueprint(views_bp)
 app.config["SECRET_KEY"] = os.getenv("SECRET_KEY")
 
 @app.route("/")

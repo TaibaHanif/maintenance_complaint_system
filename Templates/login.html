@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div style="max-width: 400px; margin: 30px auto; padding: 20px; border: 2px solid #9b59b6; border-radius: 10px;">
+    <h2 style="color: #8e44ad; text-align: center;">
+        <span style="color: #e84393;">&#128273;</span> Login
+    </h2>
+
+    {% for category, message in get_flashed_messages(with_categories=true) %}
+      <p style="color: {{ 'green' if category == 'success' else '#d63031' }};">{{ message }}</p>
+    {% endfor %}
+
+    <form action="/login" method="POST">
+        <p>
+            <span style="color: #e84393;">&#9993;</span> <b style="color: #6c3483;">Email:</b><br>
+            <input type="email" name="email" required style="width: 100%; padding: 7px; border: 1px solid #d2b4de; border-radius: 5px;">
+        </p>
+
+        <p>
+            <span style="color: #9b59b6;">&#128274;</span> <b style="color: #6c3483;">Password:</b><br>
+            <input type="password" name="password" required style="width: 100%; padding: 7px; border: 1px solid #d2b4de; border-radius: 5px;">
+        </p>
+
+        <button type="submit" style="width: 100%; padding: 10px; background: linear-gradient(to right, #e84393, #8e44ad); color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer;">
+            &#10148; Login
+        </button>
+    </form>
+
+    <p style="text-align: center; margin-top: 15px;">
+        No account? <a href="/register" style="color: #e84393; font-weight: bold;">Register</a>
+    </p>
+</div>
+
+{% endblock %}
