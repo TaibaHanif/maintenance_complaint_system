@@ -1,4 +1,13 @@
+from flask import Blueprint, render_template, session, redirect, request
+staff_bp = Blueprint('staff', __name__)
 from db import get_db, add_history
+
+@staff_bp.route('/staff/complaints')
+def staff_complaints_page():
+    if "user_id" not in session:
+        return redirect("/login")
+    complaints = get_staff_complaints(session["user_id"])
+    return render_template("staff_complaints.html", complaints=complaints)
 
 # Allowed status changes ONLY
 # Assigned -> In Progress
@@ -28,6 +37,22 @@ def get_one_complaint(complaint_id, staff_id):
     if result.data:
         return result.data[0]
     return None
+@staff_bp.route('/staff/complaints/<complaint_id>')
+def staff_complaint_detail(complaint_id):
+    if "user_id" not in session:
+        return redirect("/login")
+    complaint = get_one_complaint(complaint_id, session["user_id"])
+    return render_template("update_status.html", complaint=complaint)
+@staff_bp.route('/staff/complaints/<complaint_id>/update', methods=['POST'])
+def staff_update_status_page(complaint_id):
+    if "user_id" not in session:
+        return redirect("/login")
+    new_status = request.form.get("status")
+    note = request.form.get("note")
+    update_status(complaint_id, new_status, session["user_id"])
+    if note:
+        add_note(complaint_id, session["user_id"], note)
+    return redirect("/staff/complaints")
 
 def update_status(complaint_id, new_status, staff_id):
     """Update status with all rules."""
