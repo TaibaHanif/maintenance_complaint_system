@@ -1,6 +1,6 @@
 from flask import Blueprint, render_template, session, request
 from access import login_required, role_required
-from database import get_db
+from db import get_db
 
 views_bp = Blueprint("views", __name__)
 
